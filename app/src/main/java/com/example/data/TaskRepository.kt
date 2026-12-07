@@ -112,7 +112,13 @@ class TaskRepository(
       val matchedByRemote = existingLocal.find { it.remoteId == cloudTask.id }
       val numericId = cloudTask.id.toLongOrNull()
       val matchedById = if (numericId != null) existingLocal.find { it.id == numericId } else null
-      val existing = matchedByRemote ?: matchedById
+      val matchedUnsyncedByContent = existingLocal.find {
+        it.remoteId.isBlank() &&
+          it.title.equals(cloudTask.title, ignoreCase = true) &&
+          it.dueDate.equals(cloudTask.dueDate, ignoreCase = true) &&
+          it.assignedFamilyMember.equals(cloudTask.assignedToName, ignoreCase = true)
+      }
+      val existing = matchedByRemote ?: matchedById ?: matchedUnsyncedByContent
 
       if (existing != null) {
         cloudTask.toEntity().copy(

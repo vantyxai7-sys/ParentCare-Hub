@@ -3,9 +3,11 @@ package com.example.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -40,15 +42,24 @@ fun TasksScreen(
 ) {
   val tasks by viewModel.tasks.collectAsState()
   val filterTab by viewModel.taskFilter.collectAsState()
+  val currentUser by viewModel.currentUser.collectAsState()
+
+  val selfFirstName = currentUser?.displayName?.split(" ")?.firstOrNull()?.lowercase() ?: "me"
+  val isMyTask: (com.example.model.CareTask) -> Boolean = { task ->
+    val assignee = task.assignedToName.trim().lowercase()
+    assignee == "me" || assignee == selfFirstName
+  }
 
   val pendingCount = tasks.count { it.status == TaskStatus.PENDING }
   val completedCount = tasks.count { it.status == TaskStatus.COMPLETED }
+  val myTasksCount = tasks.count(isMyTask)
   val allCount = tasks.size
 
   val filteredTasks = when (filterTab) {
     TaskFilterTab.ALL -> tasks
     TaskFilterTab.PENDING -> tasks.filter { it.status == TaskStatus.PENDING }
     TaskFilterTab.COMPLETED -> tasks.filter { it.status == TaskStatus.COMPLETED }
+    TaskFilterTab.MY_TASKS -> tasks.filter(isMyTask)
   }
 
   Column(
@@ -109,9 +120,11 @@ fun TasksScreen(
 
     Spacer(modifier = Modifier.height(8.dp))
 
-    // Filter Chips: All, Pending, Completed
+    // Filter Chips: All, Pending, Completed, My Tasks
     Row(
-      modifier = Modifier.fillMaxWidth(),
+      modifier = Modifier
+        .fillMaxWidth()
+        .horizontalScroll(rememberScrollState()),
       horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
       TaskFilterChip(
@@ -133,6 +146,13 @@ fun TasksScreen(
         selected = filterTab == TaskFilterTab.COMPLETED,
         onClick = { viewModel.setTaskFilter(TaskFilterTab.COMPLETED) },
         testTag = "filter_completed"
+      )
+
+      TaskFilterChip(
+        label = "My Tasks ($myTasksCount)",
+        selected = filterTab == TaskFilterTab.MY_TASKS,
+        onClick = { viewModel.setTaskFilter(TaskFilterTab.MY_TASKS) },
+        testTag = "filter_my_tasks"
       )
     }
 

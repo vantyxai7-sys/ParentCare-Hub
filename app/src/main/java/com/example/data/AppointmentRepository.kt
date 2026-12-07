@@ -78,6 +78,8 @@ class AppointmentRepository(
         dateTimeDisplay = appt.dateTimeDisplay,
         location = appt.location,
         appointmentType = appt.appointmentType.name,
+        relatedParent = appt.relatedParent.ifBlank { "Both" },
+        notes = appt.notes,
         isPast = appt.isPast
       )
     }
@@ -111,6 +113,8 @@ fun AppointmentEntity.toCareAppointment(): CareAppointment {
     dateTimeDisplay = dateTimeDisplay,
     location = location,
     appointmentType = parsedType,
+    relatedParent = relatedParent,
+    notes = notes,
     isPast = isPast
   )
 }

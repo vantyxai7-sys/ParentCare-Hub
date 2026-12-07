@@ -51,6 +51,7 @@ fun FamilyCheckInScreen(
   val parentLogs = remember(allLogs, selectedParent) {
     allLogs.filter { it.parentName.equals(selectedParent, ignoreCase = true) }
   }
+  var checkInNote by remember(selectedParent) { mutableStateOf("") }
 
   Column(
     modifier = modifier
@@ -175,13 +176,38 @@ fun FamilyCheckInScreen(
       textAlign = TextAlign.Center
     )
 
-    Spacer(modifier = Modifier.height(16.dp))
+    Spacer(modifier = Modifier.height(12.dp))
+
+    OutlinedTextField(
+      value = checkInNote,
+      onValueChange = { checkInNote = it },
+      placeholder = {
+        Text(
+          text = "Optional note (e.g. Took morning meds, feeling great)",
+          color = TextLight,
+          fontSize = 13.sp
+        )
+      },
+      singleLine = true,
+      shape = RoundedCornerShape(12.dp),
+      colors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = AppTeal,
+        unfocusedBorderColor = AppBorder,
+        focusedContainerColor = Color(0xFFFAFAFA),
+        unfocusedContainerColor = Color(0xFFFAFAFA)
+      ),
+      modifier = Modifier
+        .fillMaxWidth()
+        .testTag("checkin_note_input")
+    )
+
+    Spacer(modifier = Modifier.height(12.dp))
 
     // Option 1: "I'm doing good 😊"
     CheckInActionCard(
       label = "I'm doing good 😊",
       isSelected = activeOption == CheckInOption.DOING_GOOD,
-      onClick = { viewModel.submitParentCheckIn(selectedParent, CheckInOption.DOING_GOOD) },
+      onClick = { viewModel.submitParentCheckIn(selectedParent, CheckInOption.DOING_GOOD, checkInNote) },
       testTag = "checkin_doing_good"
     )
 
@@ -191,7 +217,7 @@ fun FamilyCheckInScreen(
     CheckInActionCard(
       label = "Please call me 📞",
       isSelected = activeOption == CheckInOption.PLEASE_CALL_ME,
-      onClick = { viewModel.submitParentCheckIn(selectedParent, CheckInOption.PLEASE_CALL_ME) },
+      onClick = { viewModel.submitParentCheckIn(selectedParent, CheckInOption.PLEASE_CALL_ME, checkInNote) },
       testTag = "checkin_call_me"
     )
 
@@ -201,7 +227,7 @@ fun FamilyCheckInScreen(
     CheckInActionCard(
       label = "I need help ⚠️",
       isSelected = activeOption == CheckInOption.NEED_HELP,
-      onClick = { viewModel.submitParentCheckIn(selectedParent, CheckInOption.NEED_HELP) },
+      onClick = { viewModel.submitParentCheckIn(selectedParent, CheckInOption.NEED_HELP, checkInNote) },
       testTag = "checkin_need_help"
     )
 
@@ -263,6 +289,14 @@ fun FamilyCheckInScreen(
                   fontWeight = FontWeight.SemiBold,
                   color = TextDark
                 )
+                if (log.notes.isNotBlank()) {
+                  Spacer(modifier = Modifier.height(2.dp))
+                  Text(
+                    text = log.notes,
+                    fontSize = 12.sp,
+                    color = TextDark
+                  )
+                }
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                   text = log.timestampDisplay,

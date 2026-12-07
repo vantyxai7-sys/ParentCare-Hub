@@ -495,7 +495,9 @@ class ParentCareViewModel(
     doctorOrClinic: String,
     dateTime: String,
     location: String,
-    type: AppointmentType
+    type: AppointmentType,
+    relatedParent: String = "Both",
+    notes: String = ""
   ) {
     val cleanTitle = title.trim()
     if (cleanTitle.isBlank()) return
@@ -508,7 +510,9 @@ class ParentCareViewModel(
         doctorOrClinic = cleanDoctor,
         dateTimeDisplay = cleanDateTime,
         location = location.trim(),
-        type = type
+        type = type,
+        relatedParent = relatedParent.trim().ifBlank { "Both" },
+        notes = notes.trim()
       )
       repository.recordNotification(
         title = "Appointment scheduled: $cleanTitle ($cleanDateTime)",

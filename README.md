@@ -3,13 +3,14 @@
 
 **Because caring should never be limited by distance.**
 
-[![Download Latest APK](https://img.shields.io/badge/Download_APK-v1.0.0-2E7D32?style=for-the-badge&logo=android&logoColor=white)](https://github.com/vantyxai7-sys/ParentCare-Hub/releases/latest)
+[![Download Latest APK](https://img.shields.io/badge/Download_APK-v1.0.0-2E7D32?style=for-the-badge&logo=android&logoColor=white)](./releases/ParentCare-Hub-v1.0.0.apk?raw=true)
 [![GitHub Releases](https://img.shields.io/github/v/release/vantyxai7-sys/ParentCare-Hub?include_prereleases&style=for-the-badge&logo=github&label=Releases)](https://github.com/vantyxai7-sys/ParentCare-Hub/releases)
 [![Platform](https://img.shields.io/badge/Platform-Android_24%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/vantyxai7-sys/ParentCare-Hub)
 [![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack_Compose-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](https://github.com/vantyxai7-sys/ParentCare-Hub)
 
-- **📲 Direct APK Download (v1.0.0):** [`ParentCare-Hub-v1.0.0.apk`](https://github.com/vantyxai7-sys/ParentCare-Hub/releases/latest/download/app-debug.apk)
-- **📦 All Releases:** [https://github.com/vantyxai7-sys/ParentCare-Hub/releases](https://github.com/vantyxai7-sys/ParentCare-Hub/releases)
+- **📲 Direct Instant APK Download (`v1.0.0`):** [**Download `ParentCare-Hub-v1.0.0.apk`**](./releases/ParentCare-Hub-v1.0.0.apk?raw=true)
+- **📂 View APK in Repository:** [`releases/ParentCare-Hub-v1.0.0.apk`](./releases/ParentCare-Hub-v1.0.0.apk)
+- **📦 GitHub Releases Page:** [https://github.com/vantyxai7-sys/ParentCare-Hub/releases](https://github.com/vantyxai7-sys/ParentCare-Hub/releases)
 
 ---
 

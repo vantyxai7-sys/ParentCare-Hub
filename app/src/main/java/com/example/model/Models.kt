@@ -54,7 +54,8 @@ enum class TaskStatus {
 enum class TaskFilterTab(val label: String) {
   ALL("All"),
   PENDING("Pending"),
-  COMPLETED("Completed")
+  COMPLETED("Completed"),
+  MY_TASKS("My Tasks")
 }
 
 data class CareTask(
@@ -82,6 +83,8 @@ data class CareAppointment(
   val dateTimeDisplay: String,
   val location: String = "",
   val appointmentType: AppointmentType = AppointmentType.DOCTOR,
+  val relatedParent: String = "Both",
+  val notes: String = "",
   val isPast: Boolean = false
 )
 

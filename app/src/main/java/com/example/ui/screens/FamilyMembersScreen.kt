@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -9,7 +11,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.GroupAdd
 import androidx.compose.material3.*
@@ -18,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -34,6 +39,7 @@ fun FamilyMembersScreen(
   viewModel: ParentCareViewModel,
   modifier: Modifier = Modifier
 ) {
+  val context = LocalContext.current
   val members by viewModel.members.collectAsState()
   var showAddMemberDialog by remember { mutableStateOf(false) }
 
@@ -55,7 +61,9 @@ fun FamilyMembersScreen(
     ) {
       IconButton(
         onClick = { viewModel.navigateTo(MockupScreen.HOME) },
-        modifier = Modifier.size(36.dp)
+        modifier = Modifier
+          .size(48.dp)
+          .testTag("family_members_back_btn")
       ) {
         Icon(
           imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -75,7 +83,7 @@ fun FamilyMembersScreen(
       IconButton(
         onClick = { showAddMemberDialog = true },
         modifier = Modifier
-          .size(36.dp)
+          .size(48.dp)
           .testTag("family_members_add_btn")
       ) {
         Icon(
@@ -158,6 +166,8 @@ fun FamilyMembersScreen(
             else -> MintBg
           }
 
+          val hasPhone = member.phone.isNotBlank() && !member.phone.equals("No phone listed", ignoreCase = true)
+
           Card(
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = AppSurface),
@@ -206,21 +216,47 @@ fun FamilyMembersScreen(
                 )
               }
 
-              Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MintBg
-              ) {
-                Text(
-                  text = "Active",
-                  style = MaterialTheme.typography.labelSmall,
-                  fontWeight = FontWeight.Bold,
-                  color = MintText,
-                  fontSize = 11.sp,
-                  modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                )
-              }
+              if (hasPhone) {
+                IconButton(
+                  onClick = {
+                    runCatching {
+                      context.startActivity(
+                        Intent(Intent.ACTION_DIAL, Uri.parse("tel:${member.phone}"))
+                      )
+                    }
+                  },
+                  modifier = Modifier
+                    .size(48.dp)
+                    .testTag("call_member_${member.id}")
+                ) {
+                  Icon(
+                    imageVector = Icons.Default.Call,
+                    contentDescription = "Call ${member.name}",
+                    tint = AppTeal,
+                    modifier = Modifier.size(20.dp)
+                  )
+                }
 
-              Spacer(modifier = Modifier.width(4.dp))
+                IconButton(
+                  onClick = {
+                    runCatching {
+                      context.startActivity(
+                        Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${member.phone}"))
+                      )
+                    }
+                  },
+                  modifier = Modifier
+                    .size(48.dp)
+                    .testTag("sms_member_${member.id}")
+                ) {
+                  Icon(
+                    imageVector = Icons.AutoMirrored.Filled.Message,
+                    contentDescription = "Message ${member.name}",
+                    tint = BlueBadgeText,
+                    modifier = Modifier.size(19.dp)
+                  )
+                }
+              }
 
               IconButton(
                 onClick = { viewModel.removeFamilyMember(member.id) },

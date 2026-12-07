@@ -341,12 +341,29 @@ fun AppointmentsScreen(
               Spacer(modifier = Modifier.width(14.dp))
 
               Column(modifier = Modifier.weight(1f)) {
-                Text(
-                  text = appt.title,
-                  fontSize = 14.sp,
-                  fontWeight = FontWeight.Bold,
-                  color = TextDark
-                )
+                Row(
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                  Text(
+                    text = appt.title,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextDark
+                  )
+                  Surface(
+                    color = Color(0xFFF1F5F9),
+                    shape = RoundedCornerShape(6.dp)
+                  ) {
+                    Text(
+                      text = appt.relatedParent,
+                      fontSize = 10.sp,
+                      fontWeight = FontWeight.SemiBold,
+                      color = AppTeal,
+                      modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
+                  }
+                }
                 if (appt.doctorOrClinic.isNotBlank()) {
                   Spacer(modifier = Modifier.height(2.dp))
                   Text(
@@ -367,6 +384,14 @@ fun AppointmentsScreen(
                     text = appt.location,
                     fontSize = 11.sp,
                     color = TextLight
+                  )
+                }
+                if (appt.notes.isNotBlank()) {
+                  Spacer(modifier = Modifier.height(2.dp))
+                  Text(
+                    text = appt.notes,
+                    fontSize = 11.sp,
+                    color = TextMuted
                   )
                 }
               }
@@ -398,6 +423,8 @@ fun AppointmentsScreen(
     var doctor by remember { mutableStateOf("") }
     var dateTime by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("") }
+    var notes by remember { mutableStateOf("") }
+    var relatedParent by remember { mutableStateOf("Both") }
     var selectedType by remember { mutableStateOf(AppointmentType.DOCTOR) }
     var titleError by remember { mutableStateOf(false) }
 
@@ -405,7 +432,7 @@ fun AppointmentsScreen(
       onDismissRequest = { showAddDialog = false },
       title = { Text("Schedule Appointment", fontWeight = FontWeight.Bold) },
       text = {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
           OutlinedTextField(
             value = title,
             onValueChange = {
@@ -444,6 +471,23 @@ fun AppointmentsScreen(
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
           )
+          OutlinedTextField(
+            value = notes,
+            onValueChange = { notes = it },
+            label = { Text("Notes (Optional)") },
+            placeholder = { Text("e.g. Fasting required, bring lab reports") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+          )
+          Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("Mom", "Dad", "Both").forEach { parent ->
+              FilterChip(
+                selected = relatedParent == parent,
+                onClick = { relatedParent = parent },
+                label = { Text("For $parent", fontSize = 11.sp) }
+              )
+            }
+          }
           FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             AppointmentType.values().forEach { type ->
               FilterChip(
@@ -466,7 +510,9 @@ fun AppointmentsScreen(
                 doctorOrClinic = doctor.ifBlank { "General Clinic" },
                 dateTime = dateTime.ifBlank { "Upcoming" },
                 location = location,
-                type = selectedType
+                type = selectedType,
+                relatedParent = relatedParent,
+                notes = notes
               )
               showAddDialog = false
             }
