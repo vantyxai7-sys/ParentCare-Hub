@@ -360,7 +360,7 @@ fun ProfileSettingsScreen(
       title = { Text("Reset Local Data?", fontWeight = FontWeight.Bold) },
       text = {
         Text(
-          "This will permanently clear all tasks, family members, appointments, documents, and notifications stored on this device.",
+          "This will permanently clear all parental tasks, appointment details, health check-in logs, family members, documents, and notifications stored on this device.",
           fontSize = 14.sp,
           lineHeight = 20.sp
         )

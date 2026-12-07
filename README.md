@@ -3,14 +3,15 @@
 
 **Because caring should never be limited by distance.**
 
-[![Download Latest APK](https://img.shields.io/badge/Download_APK-v1.0.0-2E7D32?style=for-the-badge&logo=android&logoColor=white)](./releases/ParentCare-Hub-v1.0.0.apk?raw=true)
+[![Download Latest APK](https://img.shields.io/badge/Download_APK-v1.0.0-2E7D32?style=for-the-badge&logo=android&logoColor=white)](https://github.com/vantyxai7-sys/ParentCare-Hub/releases/latest/download/ParentCare-Hub-v1.0.0.apk)
 [![GitHub Releases](https://img.shields.io/github/v/release/vantyxai7-sys/ParentCare-Hub?include_prereleases&style=for-the-badge&logo=github&label=Releases)](https://github.com/vantyxai7-sys/ParentCare-Hub/releases)
+[![Build Android APK](https://img.shields.io/github/actions/workflow/status/vantyxai7-sys/ParentCare-Hub/android-release.yml?style=for-the-badge&logo=githubactions&label=APK_Build)](https://github.com/vantyxai7-sys/ParentCare-Hub/actions)
 [![Platform](https://img.shields.io/badge/Platform-Android_24%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/vantyxai7-sys/ParentCare-Hub)
 [![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack_Compose-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](https://github.com/vantyxai7-sys/ParentCare-Hub)
 
-- **📲 Direct Instant APK Download (`v1.0.0`):** [**Download `ParentCare-Hub-v1.0.0.apk`**](./releases/ParentCare-Hub-v1.0.0.apk?raw=true)
-- **📂 View APK in Repository:** [`releases/ParentCare-Hub-v1.0.0.apk`](./releases/ParentCare-Hub-v1.0.0.apk)
-- **📦 GitHub Releases Page:** [https://github.com/vantyxai7-sys/ParentCare-Hub/releases](https://github.com/vantyxai7-sys/ParentCare-Hub/releases)
+- **📲 Direct APK Download (`v1.0.0`):** [**Download `ParentCare-Hub-v1.0.0.apk`**](https://github.com/vantyxai7-sys/ParentCare-Hub/releases/latest/download/ParentCare-Hub-v1.0.0.apk)
+- **📦 All GitHub Releases:** [https://github.com/vantyxai7-sys/ParentCare-Hub/releases/latest](https://github.com/vantyxai7-sys/ParentCare-Hub/releases/latest)
+- **🌐 Live Interactive App Preview:** [Open Shared Preview](https://ais-pre-akxstonbqitpf2lhi7tb2o-872173524233.asia-southeast1.run.app)
 
 ---
 

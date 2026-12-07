@@ -260,7 +260,7 @@ private fun PlanCard(
         shape = RoundedCornerShape(10.dp),
         modifier = Modifier
           .fillMaxWidth()
-          .height(38.dp)
+          .height(48.dp)
       ) {
         Text(
           text = buttonText,
