@@ -1,0 +1,115 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUserCareProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             (!('familyName' in data) || (data.familyName is string && data.familyName.size() <= 100)) &&
+             (!('selectedPlan' in data) || data.selectedPlan in ['Free', 'Family Plus', 'Family Pro']) &&
+             (!('momCheckedIn' in data) || data.momCheckedIn is bool) &&
+             (!('momOption' in data) || (data.momOption is string && data.momOption.size() <= 40)) &&
+             (!('momLastUpdated' in data) || (data.momLastUpdated is string && data.momLastUpdated.size() <= 80)) &&
+             (!('dadCheckedIn' in data) || data.dadCheckedIn is bool) &&
+             (!('dadOption' in data) || (data.dadOption is string && data.dadOption.size() <= 40)) &&
+             (!('dadLastUpdated' in data) || (data.dadLastUpdated is string && data.dadLastUpdated.size() <= 80)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time));
+    }
+
+    function isValidParentalTask(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+             data.assignedFamilyMember is string && data.assignedFamilyMember.size() > 0 && data.assignedFamilyMember.size() <= 100 &&
+             (!('relatedParent' in data) || (data.relatedParent is string && data.relatedParent.size() <= 50)) &&
+             data.dueDate is string && data.dueDate.size() <= 100 &&
+             data.status in ['PENDING', 'COMPLETED'] &&
+             (!('priority' in data) || data.priority in ['Low', 'Normal', 'High']) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time));
+    }
+
+    // Default deny all unknown collections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // User Care Profile scoped to authenticated owner
+    match /users/{userId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       request.auth.uid == userId &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'createdAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'familyName', 'selectedPlan',
+                         'momCheckedIn', 'momOption', 'momLastUpdated',
+                         'dadCheckedIn', 'dadOption', 'dadLastUpdated',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserCareProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       request.auth.uid == userId &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserCareProfile(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'familyName', 'selectedPlan',
+                         'momCheckedIn', 'momOption', 'momLastUpdated',
+                         'dadCheckedIn', 'dadOption', 'dadLastUpdated',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(userId);
+    }
+
+    // Parental Tasks collection scoped by user ID
+    match /users/{userId}/tasks/{taskId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(taskId);
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       request.auth.uid == userId &&
+                       isValidId(taskId) &&
+                       incoming().keys().hasAll(['userId', 'title', 'assignedFamilyMember', 'dueDate', 'status', 'createdAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'assignedFamilyMember', 'relatedParent',
+                         'dueDate', 'status', 'priority', 'notes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidParentalTask(incoming());
+
+      allow update: if isSignedIn() &&
+                       request.auth.uid == userId &&
+                       isValidId(taskId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidParentalTask(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'assignedFamilyMember', 'relatedParent',
+                         'dueDate', 'status', 'priority', 'notes', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(taskId);
+    }
+  }
+}

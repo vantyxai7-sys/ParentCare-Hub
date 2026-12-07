@@ -1,0 +1,6 @@
+{
+  "name": "ParentCare Hub",
+  "description": "Cute, soft, minimal family care coordinator for managing parental tasks, health check-ins, and appointments.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

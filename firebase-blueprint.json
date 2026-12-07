@@ -1,0 +1,125 @@
+{
+  "entities": {
+    "UserCareProfile": {
+      "title": "UserCareProfile",
+      "description": "Personal family care profile and check-in snapshot for an authenticated ParentCare Hub user",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase UID of the account owner"
+        },
+        "familyName": {
+          "type": "string",
+          "description": "Personal family circle name"
+        },
+        "selectedPlan": {
+          "type": "string",
+          "enum": ["Free", "Family Plus", "Family Pro"],
+          "description": "Selected care coordination mode"
+        },
+        "momCheckedIn": {
+          "type": "boolean",
+          "description": "Whether Mom has a recorded check-in"
+        },
+        "momOption": {
+          "type": "string",
+          "description": "Selected check-in status enum name for Mom"
+        },
+        "momLastUpdated": {
+          "type": "string",
+          "description": "Timestamp label of Mom's last check-in"
+        },
+        "dadCheckedIn": {
+          "type": "boolean",
+          "description": "Whether Dad has a recorded check-in"
+        },
+        "dadOption": {
+          "type": "string",
+          "description": "Selected check-in status enum name for Dad"
+        },
+        "dadLastUpdated": {
+          "type": "string",
+          "description": "Timestamp label of Dad's last check-in"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of profile creation"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update"
+        }
+      },
+      "required": ["userId", "createdAt"]
+    },
+    "ParentalTask": {
+      "title": "ParentalTask",
+      "description": "A parental task created or assigned within ParentCare Hub",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique task document ID"
+        },
+        "userId": {
+          "type": "string",
+          "description": "UID of the user managing this task"
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the task"
+        },
+        "assignedFamilyMember": {
+          "type": "string",
+          "description": "Assigned family member name"
+        },
+        "relatedParent": {
+          "type": "string",
+          "description": "Related parent"
+        },
+        "dueDate": {
+          "type": "string",
+          "description": "Due date display"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "COMPLETED"],
+          "description": "Task status"
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["Low", "Normal", "High"],
+          "description": "Task priority level"
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional notes or instructions"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of task creation"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update"
+        }
+      },
+      "required": ["userId", "title", "assignedFamilyMember", "dueDate", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserCareProfile",
+      "description": "Authenticated user's family care profile and parent check-in status"
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": "ParentalTask",
+      "description": "Parental tasks scoped to authenticated user"
+    }
+  }
+}
