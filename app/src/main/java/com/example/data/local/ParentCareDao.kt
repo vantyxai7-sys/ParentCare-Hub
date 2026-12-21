@@ -131,7 +131,17 @@ interface ParentCareDao {
   suspend fun deleteAllHealthCheckIns()
 
   // =========================================================================
-  // 4. Atomic Multi-Table Transaction Helpers
+  // 4. Medications & Dose Logs Cleanup
+  // =========================================================================
+
+  @Query("DELETE FROM medications")
+  suspend fun deleteAllMedications()
+
+  @Query("DELETE FROM medication_logs")
+  suspend fun deleteAllMedicationLogs()
+
+  // =========================================================================
+  // 5. Atomic Multi-Table Transaction Helpers
   // =========================================================================
 
   @Transaction
@@ -139,5 +149,7 @@ interface ParentCareDao {
     deleteAllParentalTasks()
     deleteAllAppointments()
     deleteAllHealthCheckIns()
+    deleteAllMedications()
+    deleteAllMedicationLogs()
   }
 }

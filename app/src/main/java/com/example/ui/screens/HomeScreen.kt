@@ -38,6 +38,9 @@ fun HomeScreen(
 ) {
   val tasks by viewModel.tasks.collectAsState()
   val appointments by viewModel.appointments.collectAsState()
+  val medications by viewModel.medications.collectAsState()
+  val medicationLogs by viewModel.medicationLogs.collectAsState()
+  val todayKey = viewModel.todayDateKey
   val members by viewModel.members.collectAsState()
   val familyName by viewModel.familyName.collectAsState()
   val currentUser by viewModel.currentUser.collectAsState()
@@ -50,6 +53,25 @@ fun HomeScreen(
   val dadLastUpdated by viewModel.dadLastUpdated.collectAsState()
 
   val upcomingAppt = appointments.firstOrNull { !it.isPast }
+  val activeMeds = remember(medications) { medications.filter { it.isActive } }
+  val scheduledMedsCount = remember(activeMeds) {
+    activeMeds
+      .filter { it.frequency != com.example.model.MedicationFrequency.AS_NEEDED }
+      .sumOf { it.targetParents.size }
+  }
+  val takenMedsTodayCount = remember(activeMeds, medicationLogs, todayKey) {
+    val todayTaken = medicationLogs.filter {
+      it.dateKey == todayKey && it.status == com.example.model.MedicationDoseStatus.TAKEN
+    }
+    activeMeds
+      .filter { it.frequency != com.example.model.MedicationFrequency.AS_NEEDED }
+      .sumOf { med ->
+        med.targetParents.count { parent ->
+          todayTaken.any { it.medicationId == med.id && it.parentName.equals(parent, ignoreCase = true) }
+        }
+      }
+  }
+  val lowStockMedsCount = remember(activeMeds) { activeMeds.count { it.isLowStock } }
   val sortedTasks = remember(tasks) {
     tasks.sortedWith(compareBy<CareTask> { it.status == TaskStatus.COMPLETED })
   }
@@ -459,6 +481,90 @@ fun HomeScreen(
                 modifier = Modifier.size(18.dp)
               )
             }
+          }
+        }
+      }
+
+      // 5b. Medications Summary Card
+      item {
+        Surface(
+          color = MaterialTheme.colorScheme.surface,
+          shape = RoundedCornerShape(16.dp),
+          border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+          modifier = Modifier
+            .fillMaxWidth()
+            .clickable { viewModel.navigateTo(MockupScreen.MEDICATIONS) }
+            .testTag("home_medications_card")
+        ) {
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+          ) {
+            Box(
+              modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(AppTealContainer),
+              contentAlignment = Alignment.Center
+            ) {
+              Icon(
+                imageVector = Icons.Default.Medication,
+                contentDescription = null,
+                tint = AppTeal,
+                modifier = Modifier.size(20.dp)
+              )
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+              ) {
+                Text(
+                  text = "Medications",
+                  style = MaterialTheme.typography.bodyMedium,
+                  fontWeight = FontWeight.Bold,
+                  color = MaterialTheme.colorScheme.onSurface
+                )
+                if (lowStockMedsCount > 0) {
+                  Surface(
+                    color = RedAttentionBg,
+                    shape = RoundedCornerShape(6.dp)
+                  ) {
+                    Text(
+                      text = "$lowStockMedsCount low",
+                      style = MaterialTheme.typography.labelSmall,
+                      fontWeight = FontWeight.SemiBold,
+                      color = RedAttentionText,
+                      modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
+                  }
+                }
+              }
+              Spacer(modifier = Modifier.height(2.dp))
+              Text(
+                text = when {
+                  activeMeds.isEmpty() -> "Tap to set up Mom & Dad's reminders"
+                  scheduledMedsCount == 0 -> "${activeMeds.size} as-needed medication(s)"
+                  else -> "$takenMedsTodayCount of $scheduledMedsCount doses taken today"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = if (activeMeds.isEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+              )
+            }
+
+            Icon(
+              imageVector = Icons.Default.ChevronRight,
+              contentDescription = "Open medications",
+              tint = TextLight,
+              modifier = Modifier.size(18.dp)
+            )
           }
         }
       }

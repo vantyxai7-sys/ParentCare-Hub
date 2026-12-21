@@ -9,6 +9,7 @@ import com.example.ai.ParentCareGeminiService
 import com.example.audio.VoiceAudioRecorder
 import com.example.data.AppointmentRepository
 import com.example.data.HealthCheckInRepository
+import com.example.data.MedicationRepository
 import com.example.data.ParentCareLocalRepository
 import com.example.data.ParentCareRepository
 import com.example.data.TaskRepository
@@ -16,6 +17,7 @@ import com.example.data.remote.CloudUserCareProfile
 import com.example.data.remote.FirestoreTaskRepository
 import com.example.data.remote.friendlyFirestoreMessage
 import com.example.model.*
+import com.example.notifications.MedicationReminderScheduler
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
@@ -45,6 +47,8 @@ class ParentCareViewModel(
   private val taskRepository = TaskRepository.getInstance(application)
   private val appointmentRepository = AppointmentRepository.getInstance(application)
   private val healthCheckInRepository = HealthCheckInRepository.getInstance(application)
+  private val medicationRepository = MedicationRepository.getInstance(application)
+  private val reminderScheduler = MedicationReminderScheduler(application)
   private val firestoreRepository = FirestoreTaskRepository(application)
   private val geminiService = ParentCareGeminiService()
   private val audioRecorder = VoiceAudioRecorder()
@@ -88,6 +92,24 @@ class ParentCareViewModel(
       started = SharingStarted.WhileSubscribed(5000),
       initialValue = emptyList()
     )
+
+  // Medications and daily intake logs backed by Room SQLite database for offline access
+  val medications: StateFlow<List<Medication>> = medicationRepository.allMedications
+    .stateIn(
+      scope = viewModelScope,
+      started = SharingStarted.WhileSubscribed(5000),
+      initialValue = emptyList()
+    )
+
+  val medicationLogs: StateFlow<List<MedicationLog>> = medicationRepository.allLogs
+    .stateIn(
+      scope = viewModelScope,
+      started = SharingStarted.WhileSubscribed(5000),
+      initialValue = emptyList()
+    )
+
+  val todayDateKey: String
+    get() = MedicationRepository.currentDateKey()
 
   val documents: StateFlow<List<CareDocument>> = repository.documents
   val notifications: StateFlow<List<CareNotification>> = repository.notifications
@@ -534,6 +556,125 @@ class ParentCareViewModel(
     }
   }
 
+  // --- Medication Schedule & Reminder Actions ---
+
+  fun addMedication(
+    name: String,
+    dosage: String,
+    relatedParent: String,
+    frequency: MedicationFrequency,
+    timeSlot: MedicationTimeSlot,
+    hour: Int,
+    minute: Int,
+    reminderEnabled: Boolean,
+    instructions: String = "",
+    prescribedBy: String = "",
+    stockRemaining: Int? = null
+  ) {
+    val cleanName = name.trim()
+    val cleanDosage = dosage.trim()
+    if (cleanName.isBlank() || cleanDosage.isBlank()) return
+
+    viewModelScope.launch {
+      val saved = medicationRepository.addMedication(
+        name = cleanName,
+        dosage = cleanDosage,
+        relatedParent = relatedParent,
+        frequency = frequency,
+        timeSlot = timeSlot,
+        hour = hour,
+        minute = minute,
+        reminderEnabled = reminderEnabled,
+        instructions = instructions,
+        prescribedBy = prescribedBy,
+        stockRemaining = stockRemaining
+      )
+      if (saved.reminderEnabled) {
+        reminderScheduler.scheduleReminder(saved)
+      }
+      repository.recordNotification(
+        title = "Medication added for ${saved.relatedParent}: ${saved.name} (${saved.dosage}, ${saved.formattedTime})",
+        category = NotificationCategory.MEDICATIONS,
+        iconType = NotificationIconType.MEDICATION
+      )
+    }
+  }
+
+  fun updateMedication(medication: Medication) {
+    if (medication.name.isBlank() || medication.dosage.isBlank()) return
+    viewModelScope.launch {
+      val updated = medicationRepository.updateMedication(medication)
+      if (updated != null) {
+        if (updated.isActive && updated.reminderEnabled && updated.frequency != MedicationFrequency.AS_NEEDED) {
+          reminderScheduler.scheduleReminder(updated)
+        } else {
+          reminderScheduler.cancelReminder(updated.id)
+        }
+      }
+    }
+  }
+
+  fun toggleMedicationReminder(medicationId: String, enabled: Boolean) {
+    viewModelScope.launch {
+      val updated = medicationRepository.toggleReminder(medicationId, enabled)
+      if (updated != null) {
+        if (updated.reminderEnabled) {
+          reminderScheduler.scheduleReminder(updated)
+        } else {
+          reminderScheduler.cancelReminder(updated.id)
+        }
+      }
+    }
+  }
+
+  fun deleteMedication(medicationId: String) {
+    reminderScheduler.cancelReminder(medicationId)
+    viewModelScope.launch {
+      medicationRepository.deleteMedication(medicationId)
+    }
+  }
+
+  fun markMedicationTaken(medication: Medication, parentName: String, notes: String = "") {
+    viewModelScope.launch {
+      val logged = medicationRepository.recordDose(
+        medication = medication,
+        parentName = parentName,
+        status = MedicationDoseStatus.TAKEN,
+        dateKey = todayDateKey,
+        notes = notes
+      )
+      if (logged != null) {
+        repository.recordNotification(
+          title = "$parentName took ${medication.name} (${medication.dosage})",
+          category = NotificationCategory.MEDICATIONS,
+          iconType = NotificationIconType.CHECK
+        )
+      }
+    }
+  }
+
+  fun markMedicationSkipped(medication: Medication, parentName: String, notes: String = "") {
+    viewModelScope.launch {
+      medicationRepository.recordDose(
+        medication = medication,
+        parentName = parentName,
+        status = MedicationDoseStatus.SKIPPED,
+        dateKey = todayDateKey,
+        notes = notes
+      )
+    }
+  }
+
+  fun undoMedicationDose(medicationId: String, parentName: String) {
+    viewModelScope.launch {
+      medicationRepository.undoDose(
+        medicationId = medicationId,
+        parentName = parentName,
+        dateKey = todayDateKey
+      )
+    }
+  }
+
   fun addDocument(title: String, category: DocumentCategory, fileType: String, uriString: String = "") {
     repository.addDocument(title, category, fileType, uriString)
   }
@@ -548,6 +689,7 @@ class ParentCareViewModel(
 
   fun resetPersonalAccountData() {
     viewModelScope.launch {
+      reminderScheduler.cancelAll(medications.value)
       localRepository.clearAllLocalCareData()
       repository.clearAllPersonalData()
       _chatMessages.value = emptyList()
@@ -561,6 +703,8 @@ class ParentCareViewModel(
     val memberList = members.value
     val taskList = tasks.value
     val apptList = appointments.value
+    val medList = medications.value.filter { it.isActive }
+    val todayLogs = medicationLogs.value.filter { it.dateKey == todayDateKey }
     val momState = if (momCheckedIn.value) "Checked in (${momCheckInOption.value?.label ?: "OK"}) at ${momLastUpdated.value}" else "Not checked in yet"
     val dadState = if (dadCheckedIn.value) "Checked in (${dadCheckInOption.value?.label ?: "OK"}) at ${dadLastUpdated.value}" else "Not checked in yet"
 
@@ -575,6 +719,10 @@ class ParentCareViewModel(
       appendLine("Completed Tasks (${completed.size}): ${if (completed.isEmpty()) "None" else completed.joinToString { it.title }}")
       val upcoming = apptList.filter { !it.isPast }
       appendLine("Upcoming Appointments (${upcoming.size}): ${if (upcoming.isEmpty()) "None" else upcoming.joinToString { "${it.title} with ${it.doctorOrClinic} on ${it.dateTimeDisplay}" }}")
+      appendLine("Active Medications (${medList.size}): ${if (medList.isEmpty()) "None" else medList.joinToString { "${it.name} ${it.dosage} for ${it.relatedParent} at ${it.formattedTime} (${it.frequency.label}${if (it.isLowStock) ", LOW STOCK: ${it.stockRemaining} left" else ""})" }}")
+      val takenToday = todayLogs.count { it.status == MedicationDoseStatus.TAKEN }
+      val scheduledToday = medList.filter { it.frequency != MedicationFrequency.AS_NEEDED }.sumOf { it.targetParents.size }
+      appendLine("Medications Taken Today: $takenToday of $scheduledToday scheduled doses")
     }
   }
 

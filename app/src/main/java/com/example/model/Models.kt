@@ -18,7 +18,8 @@ enum class MockupScreen {
   SUCCESS_ALL_SET,   // 15. You're all set!
   FAMILY_MEMBERS,    // Family Members detail
   TASK_ENTRY,        // Task Entry Screen
-  PRIVACY_POLICY     // Privacy Policy Screen
+  PRIVACY_POLICY,    // Privacy Policy Screen
+  MEDICATIONS        // Medication Schedule & Reminders
 }
 
 enum class MemberRole(val title: String) {
@@ -121,14 +122,16 @@ data class CareDocument(
 enum class NotificationCategory(val label: String) {
   ALL("All"),
   TASKS("Tasks"),
-  APPOINTMENTS("Appointments")
+  APPOINTMENTS("Appointments"),
+  MEDICATIONS("Medications")
 }
 
 enum class NotificationIconType {
   BELL,
   CALENDAR,
   CHECK,
-  INFO
+  INFO,
+  MEDICATION
 }
 
 data class CareNotification(
@@ -193,3 +196,80 @@ data class LiveVoiceUiState(
   val transcripts: List<VoiceTranscriptEntry> = emptyList(),
   val errorMessage: String? = null
 )
+
+enum class MedicationTimeSlot(
+  val label: String,
+  val emoji: String,
+  val defaultHour: Int,
+  val defaultMinute: Int
+) {
+  MORNING("Morning", "🌅", 8, 0),
+  AFTERNOON("Afternoon", "☀️", 13, 0),
+  EVENING("Evening", "🌆", 18, 0),
+  BEDTIME("Bedtime", "🌙", 21, 30)
+}
+
+enum class MedicationFrequency(val label: String) {
+  DAILY("Once Daily"),
+  TWICE_DAILY("Twice Daily"),
+  THREE_TIMES_DAILY("3x Daily"),
+  WEEKLY("Weekly"),
+  AS_NEEDED("As Needed")
+}
+
+enum class MedicationDoseStatus(val label: String) {
+  TAKEN("Taken"),
+  SKIPPED("Skipped")
+}
+
+data class Medication(
+  val id: String,
+  val name: String,
+  val dosage: String,
+  val relatedParent: String = "Mom", // "Mom", "Dad", or "Both"
+  val frequency: MedicationFrequency = MedicationFrequency.DAILY,
+  val timeSlot: MedicationTimeSlot = MedicationTimeSlot.MORNING,
+  val hour: Int = MedicationTimeSlot.MORNING.defaultHour,
+  val minute: Int = MedicationTimeSlot.MORNING.defaultMinute,
+  val reminderEnabled: Boolean = true,
+  val instructions: String = "",
+  val prescribedBy: String = "",
+  val stockRemaining: Int? = null,
+  val isActive: Boolean = true,
+  val createdAt: Long = System.currentTimeMillis()
+) {
+  val formattedTime: String
+    get() {
+      val amPm = if (hour >= 12) "PM" else "AM"
+      val displayHour = when {
+        hour == 0 -> 12
+        hour > 12 -> hour - 12
+        else -> hour
+      }
+      return String.format(java.util.Locale.getDefault(), "%d:%02d %s", displayHour, minute, amPm)
+    }
+
+  val targetParents: List<String>
+    get() = if (relatedParent.equals("Both", ignoreCase = true)) {
+      listOf("Mom", "Dad")
+    } else {
+      listOf(relatedParent)
+    }
+
+  val isLowStock: Boolean
+    get() = stockRemaining != null && stockRemaining <= 5
+}
+
+data class MedicationLog(
+  val id: String,
+  val medicationId: String,
+  val medicationName: String,
+  val dosage: String,
+  val parentName: String,
+  val dateKey: String, // "yyyy-MM-dd"
+  val status: MedicationDoseStatus = MedicationDoseStatus.TAKEN,
+  val takenAtMillis: Long = System.currentTimeMillis(),
+  val timestampDisplay: String,
+  val notes: String = ""
+)
+

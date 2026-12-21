@@ -11,9 +11,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
   entities = [
     ParentalTaskEntity::class,
     AppointmentEntity::class,
-    HealthCheckInEntity::class
+    HealthCheckInEntity::class,
+    MedicationEntity::class,
+    MedicationLogEntity::class
   ],
-  version = 4,
+  version = 5,
   exportSchema = false
 )
 abstract class ParentCareDatabase : RoomDatabase() {
@@ -22,6 +24,7 @@ abstract class ParentCareDatabase : RoomDatabase() {
   abstract fun parentalTaskDao(): ParentalTaskDao
   abstract fun appointmentDao(): AppointmentDao
   abstract fun healthCheckInDao(): HealthCheckInDao
+  abstract fun medicationDao(): MedicationDao
 
   companion object {
     val MIGRATION_3_4 = object : Migration(3, 4) {
@@ -65,6 +68,54 @@ abstract class ParentCareDatabase : RoomDatabase() {
       }
     }
 
+    val MIGRATION_4_5 = object : Migration(4, 5) {
+      override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+          """
+          CREATE TABLE IF NOT EXISTS `medications` (
+            `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            `name` TEXT NOT NULL,
+            `dosage` TEXT NOT NULL,
+            `related_parent` TEXT NOT NULL,
+            `frequency` TEXT NOT NULL,
+            `time_slot` TEXT NOT NULL,
+            `hour` INTEGER NOT NULL,
+            `minute` INTEGER NOT NULL,
+            `reminder_enabled` INTEGER NOT NULL,
+            `instructions` TEXT NOT NULL,
+            `prescribed_by` TEXT NOT NULL,
+            `stock_remaining` INTEGER,
+            `is_active` INTEGER NOT NULL,
+            `created_at` INTEGER NOT NULL
+          )
+          """.trimIndent()
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_medications_related_parent` ON `medications` (`related_parent`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_medications_is_active` ON `medications` (`is_active`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_medications_time_slot` ON `medications` (`time_slot`)")
+
+        db.execSQL(
+          """
+          CREATE TABLE IF NOT EXISTS `medication_logs` (
+            `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            `medication_id` INTEGER NOT NULL,
+            `medication_name` TEXT NOT NULL,
+            `dosage` TEXT NOT NULL,
+            `parent_name` TEXT NOT NULL,
+            `date_key` TEXT NOT NULL,
+            `status` TEXT NOT NULL,
+            `taken_at` INTEGER NOT NULL,
+            `timestamp_display` TEXT NOT NULL,
+            `notes` TEXT NOT NULL
+          )
+          """.trimIndent()
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_medication_logs_medication_id` ON `medication_logs` (`medication_id`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_medication_logs_date_key` ON `medication_logs` (`date_key`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_medication_logs_parent_name` ON `medication_logs` (`parent_name`)")
+      }
+    }
+
     @Volatile
     private var INSTANCE: ParentCareDatabase? = null
 
@@ -75,7 +126,7 @@ abstract class ParentCareDatabase : RoomDatabase() {
           ParentCareDatabase::class.java,
           "parentcare_hub_personal.db"
         )
-          .addMigrations(MIGRATION_3_4)
+          .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
           .fallbackToDestructiveMigration(true)
           .build()
         INSTANCE = instance

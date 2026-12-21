@@ -2,9 +2,11 @@ package com.example.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -13,6 +15,7 @@ import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Medication
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material3.*
@@ -99,9 +102,11 @@ fun NotificationsScreen(
 
     Spacer(modifier = Modifier.height(6.dp))
 
-    // Filter Chips: All, Tasks, Appointments
+    // Filter Chips: All, Tasks, Appointments, Medications
     Row(
-      modifier = Modifier.fillMaxWidth(),
+      modifier = Modifier
+        .fillMaxWidth()
+        .horizontalScroll(rememberScrollState()),
       horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
       NotificationCategory.values().forEach { cat ->
@@ -114,16 +119,20 @@ fun NotificationsScreen(
             if (isSelected) AppTeal else AppBorder
           ),
           modifier = Modifier
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(20.dp))
             .clickable { viewModel.setNotificationFilter(cat) }
             .testTag("filter_notif_${cat.name.lowercase()}")
         ) {
-          Text(
-            text = cat.label,
-            fontSize = 13.sp,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-            color = if (isSelected) OnAppTealContainer else TextMuted,
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 7.dp)
-          )
+          Box(contentAlignment = Alignment.Center) {
+            Text(
+              text = cat.label,
+              fontSize = 13.sp,
+              fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+              color = if (isSelected) OnAppTealContainer else TextMuted,
+              modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+            )
+          }
         }
       }
     }
@@ -193,6 +202,7 @@ fun NotificationsScreen(
                 NotificationIconType.CALENDAR -> Triple(BlueBadgeBg, InfoBlue, Icons.Default.CalendarToday)
                 NotificationIconType.CHECK -> Triple(GreenBadgeBg, GreenCheck, Icons.Default.Check)
                 NotificationIconType.INFO -> Triple(BlueBadgeBg, InfoBlue, Icons.Default.Info)
+                NotificationIconType.MEDICATION -> Triple(AppTealContainer, AppTeal, Icons.Default.Medication)
               }
 
               Box(

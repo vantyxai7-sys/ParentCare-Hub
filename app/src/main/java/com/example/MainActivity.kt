@@ -31,14 +31,34 @@ import com.example.ui.theme.*
 import com.example.util.configureAppCheck
 
 class MainActivity : ComponentActivity() {
+  private var openMedicationsFromNotification by mutableStateOf(false)
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     configureAppCheck(this, intent)
+    if (intent?.getStringExtra(com.example.notifications.MedicationReminderScheduler.EXTRA_OPEN_SCREEN) ==
+      com.example.notifications.MedicationReminderScheduler.SCREEN_MEDICATIONS
+    ) {
+      openMedicationsFromNotification = true
+    }
     enableEdgeToEdge()
     setContent {
       MyApplicationTheme {
-        ParentCareApp()
+        ParentCareApp(
+          openMedicationsOnStart = openMedicationsFromNotification,
+          onMedicationsDeepLinkHandled = { openMedicationsFromNotification = false }
+        )
       }
+    }
+  }
+
+  override fun onNewIntent(intent: android.content.Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+    if (intent.getStringExtra(com.example.notifications.MedicationReminderScheduler.EXTRA_OPEN_SCREEN) ==
+      com.example.notifications.MedicationReminderScheduler.SCREEN_MEDICATIONS
+    ) {
+      openMedicationsFromNotification = true
     }
   }
 }
@@ -46,11 +66,20 @@ class MainActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ParentCareApp(
-  viewModel: ParentCareViewModel = viewModel()
+  viewModel: ParentCareViewModel = viewModel(),
+  openMedicationsOnStart: Boolean = false,
+  onMedicationsDeepLinkHandled: () -> Unit = {}
 ) {
   val currentScreen by viewModel.currentScreen.collectAsState()
   val showMoreSheet by viewModel.showMoreSheet.collectAsState()
   val syncErrorMessage by viewModel.syncErrorMessage.collectAsState()
+
+  LaunchedEffect(openMedicationsOnStart) {
+    if (openMedicationsOnStart) {
+      viewModel.navigateTo(MockupScreen.MEDICATIONS)
+      onMedicationsDeepLinkHandled()
+    }
+  }
 
   // Hardware Back Button returns to Home or parent screen
   BackHandler(
@@ -260,6 +289,7 @@ fun ParentCareApp(
           MockupScreen.SUCCESS_ALL_SET -> SuccessAllSetScreen(viewModel = viewModel)
           MockupScreen.FAMILY_MEMBERS -> FamilyMembersScreen(viewModel = viewModel)
           MockupScreen.PRIVACY_POLICY -> PrivacyPolicyScreen(viewModel = viewModel)
+          MockupScreen.MEDICATIONS -> MedicationsScreen(viewModel = viewModel)
         }
       }
     }
@@ -303,6 +333,9 @@ fun ParentCareApp(
         }
         MoreRowItem("Appointments Calendar", "Schedule & track doctor or lab visits", "🩺") {
           viewModel.navigateTo(MockupScreen.APPOINTMENTS)
+        }
+        MoreRowItem("Medications & Reminders", "Track Mom & Dad's daily doses & alerts", "💊") {
+          viewModel.navigateTo(MockupScreen.MEDICATIONS)
         }
         MoreRowItem("Family Documents", "Store prescriptions, reports & policies", "📄") {
           viewModel.navigateTo(MockupScreen.DOCUMENTS)
