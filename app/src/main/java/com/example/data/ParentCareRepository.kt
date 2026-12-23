@@ -41,6 +41,9 @@ class ParentCareRepository(context: Context? = null) {
   private val _selectedPlanName = MutableStateFlow(prefs?.getString("selected_plan", "Free") ?: "Free")
   val selectedPlanName: StateFlow<String> = _selectedPlanName.asStateFlow()
 
+  private val _localEmergencyNumber = MutableStateFlow(prefs?.getString("local_emergency_number", "") ?: "")
+  val localEmergencyNumber: StateFlow<String> = _localEmergencyNumber.asStateFlow()
+
   private val _members = MutableStateFlow<List<FamilyMember>>(loadMembers())
   val members: StateFlow<List<FamilyMember>> = _members.asStateFlow()
 
@@ -350,10 +353,17 @@ class ParentCareRepository(context: Context? = null) {
     saveNotifications(emptyList())
   }
 
+  fun updateLocalEmergencyNumber(number: String) {
+    val cleaned = number.trim()
+    _localEmergencyNumber.value = cleaned
+    prefs?.edit()?.putString("local_emergency_number", cleaned)?.apply()
+  }
+
   fun clearAllPersonalData() {
     prefs?.edit()?.clear()?.apply()
     _familyName.value = ""
     _selectedPlanName.value = "Free"
+    _localEmergencyNumber.value = ""
     _members.value = emptyList()
     _momCheckedIn.value = false
     _momCheckInOption.value = null

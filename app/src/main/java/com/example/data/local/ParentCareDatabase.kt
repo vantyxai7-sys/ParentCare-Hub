@@ -13,9 +13,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
     AppointmentEntity::class,
     HealthCheckInEntity::class,
     MedicationEntity::class,
-    MedicationLogEntity::class
+    MedicationLogEntity::class,
+    ParentMedicalProfileEntity::class,
+    EmergencyContactEntity::class
   ],
-  version = 5,
+  version = 6,
   exportSchema = false
 )
 abstract class ParentCareDatabase : RoomDatabase() {
@@ -25,6 +27,7 @@ abstract class ParentCareDatabase : RoomDatabase() {
   abstract fun appointmentDao(): AppointmentDao
   abstract fun healthCheckInDao(): HealthCheckInDao
   abstract fun medicationDao(): MedicationDao
+  abstract fun emergencyInfoDao(): EmergencyInfoDao
 
   companion object {
     val MIGRATION_3_4 = object : Migration(3, 4) {
@@ -116,6 +119,52 @@ abstract class ParentCareDatabase : RoomDatabase() {
       }
     }
 
+    val MIGRATION_5_6 = object : Migration(5, 6) {
+      override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+          """
+          CREATE TABLE IF NOT EXISTS `parent_medical_profiles` (
+            `parent_name` TEXT NOT NULL,
+            `full_name` TEXT NOT NULL,
+            `date_of_birth` TEXT NOT NULL,
+            `blood_type` TEXT NOT NULL,
+            `allergies` TEXT NOT NULL,
+            `conditions` TEXT NOT NULL,
+            `insurance_provider` TEXT NOT NULL,
+            `insurance_policy_id` TEXT NOT NULL,
+            `preferred_hospital` TEXT NOT NULL,
+            `primary_doctor_name` TEXT NOT NULL,
+            `primary_doctor_phone` TEXT NOT NULL,
+            `pharmacy_name` TEXT NOT NULL,
+            `pharmacy_phone` TEXT NOT NULL,
+            `emergency_notes` TEXT NOT NULL,
+            `updated_at` INTEGER NOT NULL,
+            `updated_at_display` TEXT NOT NULL,
+            PRIMARY KEY(`parent_name`)
+          )
+          """.trimIndent()
+        )
+
+        db.execSQL(
+          """
+          CREATE TABLE IF NOT EXISTS `emergency_contacts` (
+            `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            `name` TEXT NOT NULL,
+            `relationship` TEXT NOT NULL,
+            `phone` TEXT NOT NULL,
+            `role` TEXT NOT NULL,
+            `related_parent` TEXT NOT NULL,
+            `is_primary` INTEGER NOT NULL,
+            `notes` TEXT NOT NULL,
+            `created_at` INTEGER NOT NULL
+          )
+          """.trimIndent()
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_emergency_contacts_related_parent` ON `emergency_contacts` (`related_parent`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_emergency_contacts_is_primary` ON `emergency_contacts` (`is_primary`)")
+      }
+    }
+
     @Volatile
     private var INSTANCE: ParentCareDatabase? = null
 
@@ -126,7 +175,7 @@ abstract class ParentCareDatabase : RoomDatabase() {
           ParentCareDatabase::class.java,
           "parentcare_hub_personal.db"
         )
-          .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
+          .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
           .fallbackToDestructiveMigration(true)
           .build()
         INSTANCE = instance

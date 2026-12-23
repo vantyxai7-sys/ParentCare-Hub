@@ -141,7 +141,17 @@ interface ParentCareDao {
   suspend fun deleteAllMedicationLogs()
 
   // =========================================================================
-  // 5. Atomic Multi-Table Transaction Helpers
+  // 5. Emergency Contacts & Parent Medical Profiles Cleanup
+  // =========================================================================
+
+  @Query("DELETE FROM parent_medical_profiles")
+  suspend fun deleteAllParentMedicalProfiles()
+
+  @Query("DELETE FROM emergency_contacts")
+  suspend fun deleteAllEmergencyContacts()
+
+  // =========================================================================
+  // 6. Atomic Multi-Table Transaction Helpers
   // =========================================================================
 
   @Transaction
@@ -151,5 +161,7 @@ interface ParentCareDao {
     deleteAllHealthCheckIns()
     deleteAllMedications()
     deleteAllMedicationLogs()
+    deleteAllParentMedicalProfiles()
+    deleteAllEmergencyContacts()
   }
 }

@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.ai.ParentCareGeminiService
 import com.example.audio.VoiceAudioRecorder
 import com.example.data.AppointmentRepository
+import com.example.data.EmergencyInfoRepository
 import com.example.data.HealthCheckInRepository
 import com.example.data.MedicationRepository
 import com.example.data.ParentCareLocalRepository
@@ -48,6 +49,7 @@ class ParentCareViewModel(
   private val appointmentRepository = AppointmentRepository.getInstance(application)
   private val healthCheckInRepository = HealthCheckInRepository.getInstance(application)
   private val medicationRepository = MedicationRepository.getInstance(application)
+  private val emergencyInfoRepository = EmergencyInfoRepository.getInstance(application)
   private val reminderScheduler = MedicationReminderScheduler(application)
   private val firestoreRepository = FirestoreTaskRepository(application)
   private val geminiService = ParentCareGeminiService()
@@ -110,6 +112,23 @@ class ParentCareViewModel(
 
   val todayDateKey: String
     get() = MedicationRepository.currentDateKey()
+
+  // Emergency contacts and per-parent medical info cards backed by Room
+  val medicalProfiles: StateFlow<List<ParentMedicalProfile>> = emergencyInfoRepository.allMedicalProfiles
+    .stateIn(
+      scope = viewModelScope,
+      started = SharingStarted.WhileSubscribed(5000),
+      initialValue = emptyList()
+    )
+
+  val emergencyContacts: StateFlow<List<EmergencyContact>> = emergencyInfoRepository.allEmergencyContacts
+    .stateIn(
+      scope = viewModelScope,
+      started = SharingStarted.WhileSubscribed(5000),
+      initialValue = emptyList()
+    )
+
+  val localEmergencyNumber: StateFlow<String> = repository.localEmergencyNumber
 
   val documents: StateFlow<List<CareDocument>> = repository.documents
   val notifications: StateFlow<List<CareNotification>> = repository.notifications
@@ -675,6 +694,70 @@ class ParentCareViewModel(
     }
   }
 
+  // --- Emergency Contacts & Medical Info Card Actions ---
+
+  fun saveMedicalProfile(profile: ParentMedicalProfile) {
+    viewModelScope.launch {
+      emergencyInfoRepository.saveMedicalProfile(profile)
+      repository.recordNotification(
+        title = "Updated medical info card for ${profile.parentName}",
+        category = NotificationCategory.ALL,
+        iconType = NotificationIconType.INFO
+      )
+    }
+  }
+
+  fun addEmergencyContact(
+    name: String,
+    relationship: String,
+    phone: String,
+    role: EmergencyContactRole,
+    relatedParent: String,
+    isPrimary: Boolean,
+    notes: String = ""
+  ) {
+    if (name.isBlank() || phone.isBlank()) return
+    viewModelScope.launch {
+      val saved = emergencyInfoRepository.addEmergencyContact(
+        name = name,
+        relationship = relationship,
+        phone = phone,
+        role = role,
+        relatedParent = relatedParent,
+        isPrimary = isPrimary,
+        notes = notes
+      )
+      repository.recordNotification(
+        title = "Emergency contact added: ${saved.name} (${saved.relatedParent})",
+        category = NotificationCategory.ALL,
+        iconType = NotificationIconType.INFO
+      )
+    }
+  }
+
+  fun updateEmergencyContact(contact: EmergencyContact) {
+    if (contact.name.isBlank() || contact.phone.isBlank()) return
+    viewModelScope.launch {
+      emergencyInfoRepository.updateEmergencyContact(contact)
+    }
+  }
+
+  fun toggleEmergencyContactPrimary(contactId: String, isPrimary: Boolean) {
+    viewModelScope.launch {
+      emergencyInfoRepository.togglePrimaryContact(contactId, isPrimary)
+    }
+  }
+
+  fun deleteEmergencyContact(contactId: String) {
+    viewModelScope.launch {
+      emergencyInfoRepository.deleteEmergencyContact(contactId)
+    }
+  }
+
+  fun updateLocalEmergencyNumber(number: String) {
+    repository.updateLocalEmergencyNumber(number)
+  }
+
   fun addDocument(title: String, category: DocumentCategory, fileType: String, uriString: String = "") {
     repository.addDocument(title, category, fileType, uriString)
   }
@@ -705,6 +788,8 @@ class ParentCareViewModel(
     val apptList = appointments.value
     val medList = medications.value.filter { it.isActive }
     val todayLogs = medicationLogs.value.filter { it.dateKey == todayDateKey }
+    val profiles = medicalProfiles.value
+    val eContacts = emergencyContacts.value
     val momState = if (momCheckedIn.value) "Checked in (${momCheckInOption.value?.label ?: "OK"}) at ${momLastUpdated.value}" else "Not checked in yet"
     val dadState = if (dadCheckedIn.value) "Checked in (${dadCheckInOption.value?.label ?: "OK"}) at ${dadLastUpdated.value}" else "Not checked in yet"
 
@@ -723,6 +808,20 @@ class ParentCareViewModel(
       val takenToday = todayLogs.count { it.status == MedicationDoseStatus.TAKEN }
       val scheduledToday = medList.filter { it.frequency != MedicationFrequency.AS_NEEDED }.sumOf { it.targetParents.size }
       appendLine("Medications Taken Today: $takenToday of $scheduledToday scheduled doses")
+      profiles.filter { it.hasAnyInfo }.forEach { p ->
+        val bits = buildList {
+          if (p.bloodType.isNotBlank() && !p.bloodType.equals("Unknown", true)) add("Blood: ${p.bloodType}")
+          if (p.allergies.isNotBlank()) add("Allergies: ${p.allergies}")
+          if (p.conditions.isNotBlank()) add("Conditions: ${p.conditions}")
+          if (p.primaryDoctorName.isNotBlank()) add("Doctor: ${p.primaryDoctorName}")
+        }
+        if (bits.isNotEmpty()) {
+          appendLine("${p.parentName} Medical Card: ${bits.joinToString(", ")}")
+        }
+      }
+      if (eContacts.isNotEmpty()) {
+        appendLine("Emergency Contacts (${eContacts.size}): ${eContacts.take(5).joinToString { "${it.name} (${it.role.label}, ${it.relatedParent}${if (it.isPrimary) ", PRIMARY" else ""})" }}")
+      }
     }
   }
 

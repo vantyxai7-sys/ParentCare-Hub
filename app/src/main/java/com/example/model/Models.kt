@@ -19,7 +19,8 @@ enum class MockupScreen {
   FAMILY_MEMBERS,    // Family Members detail
   TASK_ENTRY,        // Task Entry Screen
   PRIVACY_POLICY,    // Privacy Policy Screen
-  MEDICATIONS        // Medication Schedule & Reminders
+  MEDICATIONS,       // Medication Schedule & Reminders
+  EMERGENCY_INFO     // Emergency Contacts & Medical Info Cards
 }
 
 enum class MemberRole(val title: String) {
@@ -272,4 +273,61 @@ data class MedicationLog(
   val timestampDisplay: String,
   val notes: String = ""
 )
+
+enum class EmergencyContactRole(val label: String, val emoji: String) {
+  FAMILY("Family", "👨‍👩‍👧"),
+  PRIMARY_CARE("Doctor", "🩺"),
+  SPECIALIST("Specialist", "🏥"),
+  PHARMACY("Pharmacy", "💊"),
+  NEIGHBOR("Neighbor", "🏡"),
+  AMBULANCE("Emergency", "🚑"),
+  OTHER("Other", "📞")
+}
+
+data class EmergencyContact(
+  val id: String,
+  val name: String,
+  val relationship: String,
+  val phone: String,
+  val role: EmergencyContactRole = EmergencyContactRole.FAMILY,
+  val relatedParent: String = "Both", // "Mom", "Dad", or "Both"
+  val isPrimary: Boolean = false,
+  val notes: String = "",
+  val createdAt: Long = System.currentTimeMillis()
+)
+
+data class ParentMedicalProfile(
+  val parentName: String, // "Mom" or "Dad"
+  val fullName: String = "",
+  val dateOfBirth: String = "",
+  val bloodType: String = "Unknown",
+  val allergies: String = "",
+  val conditions: String = "",
+  val insuranceProvider: String = "",
+  val insurancePolicyId: String = "",
+  val preferredHospital: String = "",
+  val primaryDoctorName: String = "",
+  val primaryDoctorPhone: String = "",
+  val pharmacyName: String = "",
+  val pharmacyPhone: String = "",
+  val emergencyNotes: String = "",
+  val updatedAtMillis: Long = System.currentTimeMillis(),
+  val updatedAtDisplay: String = ""
+) {
+  val hasAnyInfo: Boolean
+    get() = fullName.isNotBlank() ||
+      dateOfBirth.isNotBlank() ||
+      (bloodType.isNotBlank() && !bloodType.equals("Unknown", ignoreCase = true)) ||
+      allergies.isNotBlank() ||
+      conditions.isNotBlank() ||
+      insuranceProvider.isNotBlank() ||
+      insurancePolicyId.isNotBlank() ||
+      preferredHospital.isNotBlank() ||
+      primaryDoctorName.isNotBlank() ||
+      primaryDoctorPhone.isNotBlank() ||
+      pharmacyName.isNotBlank() ||
+      pharmacyPhone.isNotBlank() ||
+      emergencyNotes.isNotBlank()
+}
+
 

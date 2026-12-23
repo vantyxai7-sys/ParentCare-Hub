@@ -40,7 +40,11 @@ fun HomeScreen(
   val appointments by viewModel.appointments.collectAsState()
   val medications by viewModel.medications.collectAsState()
   val medicationLogs by viewModel.medicationLogs.collectAsState()
+  val emergencyContacts by viewModel.emergencyContacts.collectAsState()
+  val medicalProfiles by viewModel.medicalProfiles.collectAsState()
+  val localEmergencyNumber by viewModel.localEmergencyNumber.collectAsState()
   val todayKey = viewModel.todayDateKey
+  val context = androidx.compose.ui.platform.LocalContext.current
   val members by viewModel.members.collectAsState()
   val familyName by viewModel.familyName.collectAsState()
   val currentUser by viewModel.currentUser.collectAsState()
@@ -565,6 +569,107 @@ fun HomeScreen(
               tint = TextLight,
               modifier = Modifier.size(18.dp)
             )
+          }
+        }
+      }
+
+      // 5c. Emergency & Medical Info Card
+      item {
+        val savedCardsCount = remember(medicalProfiles) { medicalProfiles.count { it.hasAnyInfo } }
+        val primaryContact = remember(emergencyContacts) { emergencyContacts.firstOrNull { it.isPrimary } ?: emergencyContacts.firstOrNull() }
+        val quickDialNumber = primaryContact?.phone?.takeIf { it.isNotBlank() } ?: localEmergencyNumber.takeIf { it.isNotBlank() }
+
+        Surface(
+          color = MaterialTheme.colorScheme.surface,
+          shape = RoundedCornerShape(16.dp),
+          border = BorderStroke(1.dp, RedAttentionText.copy(alpha = 0.25f)),
+          modifier = Modifier
+            .fillMaxWidth()
+            .clickable { viewModel.navigateTo(MockupScreen.EMERGENCY_INFO) }
+            .testTag("home_emergency_card")
+        ) {
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+          ) {
+            Box(
+              modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(RedAttentionBg),
+              contentAlignment = Alignment.Center
+            ) {
+              Icon(
+                imageVector = Icons.Default.Emergency,
+                contentDescription = null,
+                tint = RedAttentionText,
+                modifier = Modifier.size(20.dp)
+              )
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+              Text(
+                text = "Emergency & Medical Info",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+              )
+              Spacer(modifier = Modifier.height(2.dp))
+              Text(
+                text = when {
+                  emergencyContacts.isEmpty() && savedCardsCount == 0 ->
+                    "Add quick-dial numbers & parent medical cards"
+                  else ->
+                    "${emergencyContacts.size} contact(s) • $savedCardsCount of 2 medical cards"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = if (emergencyContacts.isEmpty() && savedCardsCount == 0) {
+                  RedAttentionText
+                } else {
+                  MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+              )
+            }
+
+            if (quickDialNumber != null) {
+              IconButton(
+                onClick = {
+                  runCatching {
+                    context.startActivity(
+                      android.content.Intent(
+                        android.content.Intent.ACTION_DIAL,
+                        android.net.Uri.parse("tel:$quickDialNumber")
+                      )
+                    )
+                  }
+                },
+                modifier = Modifier
+                  .size(48.dp)
+                  .testTag("home_emergency_quick_dial_btn")
+              ) {
+                Icon(
+                  imageVector = Icons.Default.Call,
+                  contentDescription = if (primaryContact != null) "Call ${primaryContact.name}" else "Call $quickDialNumber",
+                  tint = RedAttentionText,
+                  modifier = Modifier.size(20.dp)
+                )
+              }
+            } else {
+              Icon(
+                imageVector = Icons.Default.ChevronRight,
+                contentDescription = "Open emergency info",
+                tint = TextLight,
+                modifier = Modifier
+                  .padding(end = 8.dp)
+                  .size(18.dp)
+              )
+            }
           }
         }
       }

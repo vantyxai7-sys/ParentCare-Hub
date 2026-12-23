@@ -290,6 +290,7 @@ fun ParentCareApp(
           MockupScreen.FAMILY_MEMBERS -> FamilyMembersScreen(viewModel = viewModel)
           MockupScreen.PRIVACY_POLICY -> PrivacyPolicyScreen(viewModel = viewModel)
           MockupScreen.MEDICATIONS -> MedicationsScreen(viewModel = viewModel)
+          MockupScreen.EMERGENCY_INFO -> EmergencyInfoScreen(viewModel = viewModel)
         }
       }
     }
@@ -336,6 +337,9 @@ fun ParentCareApp(
         }
         MoreRowItem("Medications & Reminders", "Track Mom & Dad's daily doses & alerts", "💊") {
           viewModel.navigateTo(MockupScreen.MEDICATIONS)
+        }
+        MoreRowItem("Emergency & Medical Info", "Quick-dial contacts & parent medical cards", "🚑") {
+          viewModel.navigateTo(MockupScreen.EMERGENCY_INFO)
         }
         MoreRowItem("Family Documents", "Store prescriptions, reports & policies", "📄") {
           viewModel.navigateTo(MockupScreen.DOCUMENTS)

@@ -143,7 +143,7 @@ fun PrivacyPolicyScreen(
         iconBg = MintBg,
         iconTint = AppTeal,
         title = "2. Local & Cloud Storage",
-        body = "• On-Device Storage: Your parental tasks, appointment details, health check-in logs, medication schedules, and dose history are stored locally in an app-private Room SQLite database for offline access, and your family profile, documents list, and notifications are saved in app-private storage.\n" +
+        body = "• On-Device Storage: Your parental tasks, appointment details, health check-in logs, medication schedules, dose history, emergency contacts, and parent medical info cards are stored locally in an app-private Room SQLite database for offline access, and your family profile, documents list, and notifications are saved in app-private storage.\n" +
             "• Cloud Sync: When signed in with Google, your family care profile (/users/{userId}) and parental tasks (/users/{userId}/tasks) sync over encrypted TLS connections to Google Cloud Firestore, protected by per-user Firebase security rules and App Check.\n" +
             "• No Shared Cloud Access: Other users cannot read, list, or modify your cloud-synced records."
       )
